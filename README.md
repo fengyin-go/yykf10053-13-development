@@ -63,6 +63,37 @@ npm run build
 | 障碍物标记 | `barrier` | 障碍 | 障碍编号、障碍类型、障碍位置 |
 | 出警简报 | `report` | 简报 | 简报编号、任务摘要、处置时长 |
 
+## 交接候车视图与检伤接车凭条（T41–T45 现场）
+
+转运记录模块之外，新增独立的交接候车子系统，路由 `/handover`（左侧导航「交接候车」），
+并把候车板内嵌到 `/transport`、把检伤接车凭条桌内嵌到 `/triage`。
+
+- 领域与状态机：`frontend/src/domain/handover.ts`（纯函数，不依赖 DOM）。
+- 持久化与并发：`frontend/src/api/handover-service.ts`，整份状态存于
+  `localStorage` 键 `rescue-logger:handover-v1`；所有写动作经 Web Locks
+  （不支持时退化为页内串行队列）互斥，临界区内重读最新文档，保证同一伤员
+  并发领取只产生一张有效凭条；监听 `storage` 事件同步其他标签页的改派。
+- 界面组件：`frontend/src/views/HandoverView.vue`、
+  `frontend/src/components/handover/WaitingBoard.vue`（目的地 × 等候状态分列、
+  触摸/点按领取、手势身份绑定防护、改派弹窗、通知流、手势日志）、
+  `PickupDesk.vue`（凭条列表、唯一选中、登记转运方式/车辆并签认回写）、
+  `RecordModal.vue`（原凭条快照、改派取舍、接车审计、A/B 历史）。
+- 业务规则：领单确认后、检伤签认前改派到另一医院/候车组（如 T42 由医院A改派
+  医院B），原凭条置「改派失效」并生成取舍记录，须由新组重新领取新凭条；
+  已检伤采用的凭条与实际接车医院、车辆、转运方式快照不可变（如 T41 先在医院A
+  接车后改派医院B，A 记录保留）。检伤签认同时回写 `rescue-logger:entries`
+  的 `triage` 模块（`TRIA-T41` 等记录）。
+- 浏览器自动化/控制台 API：页面加载后提供 `window.handover`，含
+  `reset() / state() / board() / claim(id, actor?) / reassign(id, hospital, opts) /
+  probe(id, voucherId?, actor?) / adopt(voucherId, payload) /
+  getOrder / getVoucher / getAttempts / getDecisions / getNotices / getGestureLog`。
+- 关键 `data-testid`：`handover-page`、`tab-board`、`tab-desk`、
+  `waiting-column`（`data-col-key="医院A｜待领取"`）、`order-card-T41`、
+  `claim-T41`、`claimer-T42`、`notice-list`、`select-voucher-JCPZ-T42-01`、
+  `adopt-transport-method`、`adopt-vehicle-no`、`adopt-voucher`、`adopt-result`、
+  `record-modal`、`decision-conclusion`、`modal-attempt-pickup`、`board-message`、
+  `gesture-log`、`transport-handover-embed`、`triage-pickup-embed`。
+
 ## 约定
 
 - 所有模块共享 `frontend/src/views/WorkbenchView.vue|tsx`，读写统一走

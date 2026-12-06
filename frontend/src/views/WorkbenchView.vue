@@ -28,6 +28,10 @@
       </span>
     </p>
 
+    <section v-if="meta.key === 'triage'" class="module-handover-embed" data-testid="triage-pickup-embed">
+      <PickupDesk embedded />
+    </section>
+
     <form class="filter-bar" @submit.prevent="reload">
       <label v-for="field in filterFields" :key="field" class="filter-item">
         <span>{{ field }}</span>
@@ -70,6 +74,17 @@
       </tbody>
     </table></div>
 
+    <section v-if="meta.key === 'transport'" class="module-handover-embed" data-testid="transport-handover-embed">
+      <div class="embed-handover-head">
+        <div>
+          <h3>交接候车视图 · 检伤接车凭条</h3>
+          <p>手机值守员按目的地与等候状态逐张触摸领单；改派、领取人与接车结果在此同步。</p>
+        </div>
+        <RouterLink class="btn primary" to="/handover" data-testid="open-handover-full">打开全屏交接候车视图</RouterLink>
+      </div>
+      <WaitingBoard />
+    </section>
+
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
         <h3>登记{{ meta.entity }}</h3>
@@ -96,6 +111,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
+import PickupDesk from '@/components/handover/PickupDesk.vue'
+import WaitingBoard from '@/components/handover/WaitingBoard.vue'
 import {
   createEntry,
   downloadEntries,
